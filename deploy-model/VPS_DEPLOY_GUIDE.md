@@ -391,10 +391,6 @@ setup_full.sh
 setup_api_only.sh
   Dung khi VPS da co /opt/joyvasa/JoyVASA va weights roi, chi muon cai/cap nhat API env.
 
-setup.sh
-setup_joyvasa_fast.sh
-  Chi la alias ve setup_full.sh de tranh chay nham stack cu.
-
 main.py
   Server FastAPI that su.
 

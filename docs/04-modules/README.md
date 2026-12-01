@@ -13,7 +13,6 @@ Mỗi service / module một file. Khi làm task, mở **chỉ file của module
 | [media-service.md](./media-service.md) | Media Service | NestJS + Socket.IO | `8003` | `backend_services/media_service/src/main.ts` |
 | [payment-service.md](./payment-service.md) | Payment Service | Express + JS | `8006` (env) | `backend_services/payment_service/src/server.js` |
 | [mail-service.md](./mail-service.md) | Mail Service | Express + JS | `3000` | `backend_services/mail_service/src/server.js` |
-| [ai-service.md](./ai-service.md) | AI Service (CLI) | Node + OpenAI | — | `backend_services/ai_service/index.js` |
 | [inference-service.md](./inference-service.md) | Inference (Colab pool) | NestJS | `3005` | `backend_services/inference_service/src/main.ts` |
 | [frontend-nextjs.md](./frontend-nextjs.md) | Web client | Next.js 16 + React 19 | `3000` (dev) | `frontend-nextjs/app/layout.tsx` |
 | [database.md](./database.md) | DB schema & migrations | Knex + MySQL | — | `database/knexfile.js` |
@@ -67,7 +66,6 @@ graph TD
     PS[payment_service<br/>:8006]
     MAIL[mail_service<br/>:3000]
     INF[inference_service<br/>:3005]
-    AI[ai_service<br/>(CLI)]
     DB[(MySQL<br/>graduation_db)]
     R[(Redis)]
     BUN[Bunny Stream]
@@ -105,7 +103,6 @@ graph TD
     INF --> R
     COL -- publish result --> QS
     QS -- webhook /webhooks/ai-model/result --> MS
-    AI -. dev offline .- OAI
 ```
 
 **Đọc đồ thị này khi:** chuẩn bị thay đổi 1 service và muốn biết service nào sẽ vỡ. Cụ thể:

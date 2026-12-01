@@ -1,89 +1,46 @@
-# Inference Service (Colab Pool)
+# inference_service
 
-NestJS service đứng làm proxy/orchestrator giữa các microservice nội bộ và
-một **pool các Colab worker** (mỗi worker là 1 notebook FastAPI expose qua
-ngrok). Service chịu trách nhiệm:
+Điều phối yêu cầu AI (NestJS) tới nhóm worker FastAPI (Colab hoặc VPS GPU, công bố qua URL công khai):
 
-- Đọc env `COLAB_API_URLS` → load nhiều worker.
-- Health-check (cache 5s) và round-robin chọn worker trước khi forward request.
-- Forward request `POST /highlight-reel`, `POST /highlight-reel-link`,
-  `POST /generate-quiz`, `POST /mascot` đến worker đã chọn.
-- Khi Colab trả `job_id` (queue async), service ghi mapping `jobId → colabUrl`
-  vào **Redis** (TTL mặc định 7 ngày).
-- Khi user gọi `GET /jobs/status/:job_id` hoặc `GET /download/:job_id`, service
-  tra Redis để route đúng worker từng nhận POST gốc.
+- Hai nhóm worker riêng cho highlight và Mascot.
+- Chọn worker còn hoạt động theo kiểu xoay vòng; kết quả health-check lưu đệm ngắn trong bộ nhớ.
+- Lưu ánh xạ `job_id` → worker vào Redis (mặc định 7 ngày) để truy vấn trạng thái và tải kết quả đúng nơi.
+- Quản lý quota sử dụng AI theo vai trò.
 
-## Endpoints
+Nếu gửi job thất bại, quota được hoàn lại và lỗi trả về cho phía gọi.
 
-| Method | Path | Mô tả |
-|--------|------|-------|
-| GET | `/` | Health + danh sách endpoint |
-| GET | `/pool/status?force=1` | Snapshot health của các worker (debug/ops) |
-| POST | `/highlight-reel` | Multipart upload video |
-| POST | `/highlight-reel-link` | JSON `{ video_url, ... }` |
-| POST | `/generate-quiz` | Form fields, không có file |
-| POST | `/mascot` | (legacy) tạo mascot overlay |
-| GET | `/jobs/status/:job_id` | Trạng thái job — auto route đúng worker |
-| GET | `/download/:job_id` | Stream file kết quả từ worker |
-
-## Setup local
+## Chạy
 
 ```bash
-cd backend_services/inference_service
+cp .env.example .env
 yarn install
-cp .env.example .env   # rồi điền COLAB_API_URLS, REDIS_*
 yarn start:dev
+yarn test
 ```
 
-API Gateway sẽ proxy `/api/mascot_colab/**` → service này (xem
-`backend_services/api_gateway/src/config/index.ts` → `mascot_colab.url`,
-mặc định `http://localhost:3005`).
+Cổng: `8007` (theo `.env.example`; mặc định trong code là `3005`). Cần Redis. Gọi qua gateway với tiền tố `/api/mascot_colab`.
 
-## Vận hành Colab worker
+## Endpoint (đường dẫn trong service)
 
-1. Chạy `yarn build` ở tất cả service.
-2. Mở Git Bash, kéo `deploy_ngrok.sh` ở root project và chạy → copy URL ngrok.
-3. (Một lần) tạo QStash URL group trỏ về
-   `PUBLIC_NGROK_URL/api/media/webhooks/ai-model/result`.
-4. Trong notebook Colab, paste `QSTASH_TOKEN` (cell "tạo file main.py").
-5. Run all cell → lấy public URL của Colab.
-6. **Thêm URL đó vào `COLAB_API_URLS` (cách nhau bằng dấu phẩy)** trong
-   `.env` của service. Nhiều worker → nhiều URL.
-7. `cd backend_services/inference_service && yarn build && yarn start`.
-8. Restart `deploy_ngrok.sh` (Ctrl+C rồi chạy lại) nếu cần expose lại gateway.
+| Method | Path | Mô tả |
+|---|---|---|
+| GET | `/` | Thông tin service |
+| GET | `/pool/status` | Tình trạng worker |
+| POST | `/transcribe` | Tạo phụ đề |
+| POST | `/highlight-reel`, `/highlight-reel-link`, `/highlight-edit-link` | Tạo hoặc chỉnh highlight |
+| POST | `/mascot` | Tạo video Mascot |
+| POST | `/generate-quiz` | Sinh quiz |
+| GET | `/jobs/status/:job_id`, `/download/:job_id` | Trạng thái và kết quả job |
+| GET | `/quota` | Quota còn lại |
+| POST | `/quota/reserve`, `/quota/job`, `/quota/refund` | Giữ, ghi nhận, hoàn quota |
 
-## Scale ngang — thiết kế ngắn
+## Biến môi trường
 
-```
-Client ──► API Gateway ──► inference_service ──► ColabPoolService
-                                │
-                                │  pickHealthy()
-                                ▼
-                       ┌────────┴────────┬────────┐
-                       ▼                 ▼        ▼
-                   Colab A (ngrok)   Colab B   Colab C
-                       │
-                       │ trả {job_id}
-                       ▼
-                  JobRegistryService (Redis)
-                  SETEX colab:job:{jobId} → "https://colab-a..."
+Xem `.env.example`: `HIGHLIGHT_COLAB_API_URLS`, `MASCOT_COLAB_API_URLS` (nhiều URL cách nhau bằng dấu phẩy), `COLAB_*`, `QUOTA_*`, kết nối Redis, `MEDIA_SERVICE_URL`, `INTERNAL_SERVICE_SECRET`. Các biến `DB_*` trong file mẫu hiện không được dùng.
 
-GET /jobs/status/{jobId}  →  Redis GET colab:job:{jobId}  →  forward đúng Colab
-GET /download/{jobId}     →  Redis GET colab:job:{jobId}  →  stream từ đúng Colab
-```
+## Kết nối worker
 
-## Env tham khảo
-
-Xem `.env.example`.
-
-## Lưu ý
-
-- `COLAB_API_URLS` ưu tiên hơn `COLAB_API_URL`. Khi cả hai trống, mọi request
-  inference sẽ trả 503.
-- Worker unhealthy không bị xoá khỏi pool; chỉ skip khi pick. Lần probe sau
-  sẽ retry tự động.
-- Health cache mặc định 5s — đủ thấp để nhận thay đổi nhanh, đủ cao để không
-  spam ngrok.
-- Job mapping TTL mặc định 7 ngày (`COLAB_JOB_TTL_SECONDS`).
-- Có thể chạy nhiều instance inference_service cùng lúc; tất cả share Redis
-  nên jobId được route đồng nhất.
+1. Khởi động backend và mở gateway ra ngoài, ví dụ `bash scripts/deploy_ngrok.sh`.
+2. Cấu hình QStash gửi kết quả về `<URL công khai>/api/media/webhooks/ai-model/result`.
+3. Chạy worker theo [deploy-model/README.md](../../deploy-model/README.md), lấy URL công khai.
+4. Thêm URL vào `.env` của service rồi khởi động lại.

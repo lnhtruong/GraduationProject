@@ -75,7 +75,7 @@
 | Code | `backend_services/media_service/src/notifications/`, `src/sse/sse.controller.ts`, `src/websocket/websocket.gateway.ts` |
 | Gateway WS proxy | `backend_services/api_gateway/src/index.ts` (lines `wsProxy`, `mediaWebSocketProxy`) |
 | Frontend | `frontend-nextjs/features/upload/api/upload.websocket.ts`, `app/(app)/components/SseTestClient.tsx` |
-| Debug | `WEBSOCKET_DEBUG.md`, `media_service/src/websocket/README.md` |
+| Debug | `media_service/src/websocket/README.md` |
 
 ### Payment / PayOS / Transaction
 | Bước | Hành động |

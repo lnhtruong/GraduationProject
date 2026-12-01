@@ -1,26 +1,29 @@
-# Frontend Next.js Project
+# Frontend StudyLoop
 
-Dự án Frontend được xây dựng bằng Next.js.
+Ứng dụng web của StudyLoop, dùng Next.js 16 (App Router), React 19, TanStack Query, Zustand, Tailwind CSS và Radix UI.
 
-## Hướng dẫn phát triển
+## Chạy
 
-### 1. Cài đặt dependency
+Cần Node theo `.nvmrc` và backend đang chạy.
+
 ```bash
+cp .env.example .env     # NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api
 yarn install
+yarn dev                 # http://localhost:3000
+yarn build && yarn start
+yarn lint
 ```
 
-### 2. Chạy server phát triển (Development)
-```bash
-yarn dev
-```
-Mở [http://localhost:3000](http://localhost:3000) trên trình duyệt để xem kết quả.
+## Cấu trúc
 
-### 3. Build sản xuất (Production Build)
-```bash
-yarn build
-```
+| Thư mục | Nội dung |
+|---|---|
+| `app/` | Route. Nhóm `(auth)`, `(app)` (học viên), `(instructor)`, `(admin)`, cùng `editor` và `newsfeed` |
+| `features/` | Mã theo tính năng: `api/`, `components/`, `hooks/` |
+| `components/` | Thành phần dùng chung |
+| `lib/`, `hooks/`, `store/`, `types/` | Tiện ích, hook, trạng thái, kiểu dữ liệu |
+| `public/` | Tài nguyên tĩnh |
 
-### 4. Chạy sản phẩm sau khi build
-```bash
-yarn start
-```
+## Biến môi trường
+
+Xem `.env.example`: URL API và website, Google Client ID, giới hạn dung lượng tải lên, các tỉ lệ phí và thuế hiển thị cho giảng viên.

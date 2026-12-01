@@ -13,7 +13,8 @@ Each diagram is provided as a renderable **Mermaid** `.md` and a tool-agnostic
 | ERD (full, 36 tables) | [erd.md](./erd.md) | [.json](./erd.json) | `database/knex_migrations/001..041` |
 
 - [schema.json](./schema.json) — JSON Schema documenting the shared node/edge export shape.
-- Design spec: [`docs/superpowers/specs/2026-06-02-system-diagrams-design.md`](../superpowers/specs/2026-06-02-system-diagrams-design.md)
+
+> Sơ đồ phản ánh mã nguồn tại thời điểm tạo. ERD chỉ tới migration `041`; ảnh `architecture-logical-view` còn vẽ `ai_service` đã được gỡ.
 
 ## Rendered images
 

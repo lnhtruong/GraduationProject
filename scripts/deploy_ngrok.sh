@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+# Mọi đường dẫn bên dưới tính từ thư mục gốc của repo.
+cd "$(dirname "$0")/.."
+
 # Script to start API Gateway and expose it via ngrok
 
 GATEWAY_PORT=8000

@@ -1,140 +1,141 @@
-# GraduationProject
+# StudyLoop
 
-## API Requirements
+**Nền tảng cá nhân hóa học tập và tự động hóa giảng dạy**
 
-Các endpoint frontend cần mà backend chưa cung cấp. Mỗi mục có phân tích tình hình hiện tại và lý do không thể workaround ở frontend.
+Đồ án tốt nghiệp cử nhân, Khoa Công nghệ thông tin, Trường Đại học Khoa học tự nhiên, ĐHQG-HCM (2026).
 
----
+StudyLoop là nền tảng học trực tuyến kết hợp khóa học có cấu trúc với bảng tin video ngắn. Giảng viên tải lên bài giảng dài, hệ thống hỗ trợ rút gọn thành video highlight, tạo nhân vật ảo dẫn chuyện (Mascot) và sinh câu hỏi trắc nghiệm. Người học khám phá nội dung qua bảng tin được cá nhân hóa rồi đi tiếp vào khóa học đầy đủ.
 
-### [Dashboard] Số câu hỏi chưa trả lời của instructor — 2026-06-02
+## Tính năng chính
 
-- **Endpoint đề xuất:** `GET /api/course/instructor/stats/unanswered-qa`
-- **Service:** course_service
-- **Mô tả:** Trả về tổng số discussion chưa được trả lời (`isAnswered = false`) trên tất cả khoá học của instructor hiện tại.
-- **Tại sao không workaround được:** API hiện tại `GET /course/courses/:courseId/discussions?status=unanswered` chỉ query theo từng course. Để lấy tổng cần gọi N request song song (N = số khoá học), gây tải không cần thiết và tăng độ trễ. Không phù hợp cho dashboard widget.
-- **Response mong muốn:**
-  ```json
-  { "unansweredCount": 5 }
-  ```
-- **Headers cần:** `x-user-id`, `x-user-role`
+| Đối tượng | Tính năng |
+|---|---|
+| Học viên | Bảng tin video ngắn (cá nhân hóa, thịnh hành), tìm và ghi danh khóa học, giỏ hàng và thanh toán PayOS, theo dõi tiến độ, làm quiz, thảo luận, đánh giá, lộ trình học, theo dõi giảng viên |
+| Giảng viên | Tải lên video, tạo highlight, Mascot và phụ đề, chỉnh sửa video, sinh quiz bằng AI, quản lý khóa học, xem thống kê và doanh thu |
+| Quản trị viên | Duyệt khóa học và yêu cầu nâng cấp giảng viên, xử lý báo cáo vi phạm, quản lý người dùng, doanh thu, nhật ký kiểm toán |
 
----
+## Kiến trúc
 
-### [Dashboard] Danh sách Q&A gần đây (recent unanswered discussions) — 2026-06-02
+```mermaid
+graph LR
+    FE[Next.js] --> GW[API Gateway]
+    GW --> AUTH[auth_service]
+    GW --> USER[user_service]
+    GW --> COURSE[course_service]
+    GW --> MEDIA[media_service]
+    GW --> PAY[payment_service]
+    GW --> INF[inference_service]
+    AUTH --> MAIL[mail_service]
+    INF --> AI[AI worker: FastAPI trên GPU hoặc Colab]
+    COURSE -- sinh quiz --> AI
+    AI -- QStash webhook --> MEDIA
+    AUTH & USER & COURSE & MEDIA & PAY --> DB[(MySQL)]
+    AUTH & MAIL & MEDIA & PAY & INF --> REDIS[(Redis)]
+```
 
-- **Endpoint đề xuất:** `GET /api/course/instructor/discussions/recent?limit=5&status=unanswered`
-- **Service:** course_service
-- **Mô tả:** Trả về N discussion gần nhất chưa được trả lời trên **tất cả** khoá học của instructor, kèm thông tin user, tên khoá học.
-- **Tại sao không workaround được:** Tương tự trên — phải gọi N request rồi merge+sort ở client, không hợp lý.
-- **Response mong muốn:**
-  ```json
-  {
-    "data": [
-      {
-        "id": 1,
-        "content": "Câu hỏi của học viên...",
-        "createdAt": "2026-06-01T10:00:00Z",
-        "isAnswered": false,
-        "courseName": "Lập trình Web cơ bản",
-        "courseId": 12,
-        "user": { "id": 5, "firstName": "Minh", "lastName": "Tuấn", "avatarUrl": null }
-      }
-    ]
-  }
-  ```
-- **Headers cần:** `x-user-id`, `x-user-role`
+Tác vụ AI chạy bất đồng bộ: `inference_service` chọn một worker còn hoạt động, worker nhận job và xử lý nền, kết quả được gửi về `media_service` qua QStash.
 
----
+## Công nghệ
 
-### [QA Page] Danh sách quiz theo instructor (có filter) — 2026-06-02
+| Tầng | Công nghệ |
+|---|---|
+| Frontend | Next.js 16, React 19, TanStack Query, Zustand, Tailwind CSS, Radix UI |
+| Backend | Node.js, NestJS (auth, user, course, media, inference), Express (gateway, payment, mail) |
+| Dữ liệu | MySQL 8, Sequelize, Knex, Redis 7 |
+| AI | faster-whisper, paraphrase-multilingual-mpnet-base-v2, Qwen2.5-1.5B-Instruct, gpt-4o-mini, JoyVASA, FFmpeg |
+| Dịch vụ ngoài | Bunny Stream, Cloudinary, PayOS, Upstash QStash, SMTP, OpenAI |
 
-- **Endpoint hiện có:** `GET /api/course/quizzes?lessonActivityId=...`
-- **Vấn đề:** Endpoint không filter theo instructor — trả về **toàn bộ quiz của hệ thống**. Instructor chỉ nên thấy quiz thuộc khoá học của mình.
-- **Đề xuất:** Thêm middleware xác thực `x-user-id` và `x-user-role` vào `GET /course/quizzes`, tự động filter kết quả theo instructor khi role = LECTURER (3). Hoặc thêm endpoint riêng:
-  - `GET /api/course/instructor/quizzes`
-- **Response mong muốn:** Giữ nguyên shape hiện tại, chỉ cần filter đúng owner.
-- **Headers cần:** `x-user-id`, `x-user-role`
+## Cấu trúc thư mục
 
----
+```
+backend_services/   8 service Node.js
+database/           Migration Knex và dữ liệu mẫu
+deploy-model/       Mã triển khai mô hình AI (Python)
+docs/               Tài liệu kỹ thuật và sơ đồ
+frontend-nextjs/    Ứng dụng web
+scripts/            Script triển khai và kiểm thử
+```
 
-### [QA Page] Stats tổng hợp quiz của instructor — 2026-06-02
+| Service | Cổng local | Mô tả |
+|---|---|---|
+| [api_gateway](backend_services/api_gateway/README.md) | 8000 | Điểm vào duy nhất: xác thực, phân quyền, giới hạn tần suất |
+| [auth_service](backend_services/auth_service/README.md) | 8001 | Đăng ký, đăng nhập, token, OTP |
+| [user_service](backend_services/user_service/README.md) | 8002 | Hồ sơ, nâng cấp giảng viên, theo dõi |
+| [media_service](backend_services/media_service/README.md) | 8003 | Video, bảng tin, trình biên tập, thông báo |
+| [payment_service](backend_services/payment_service/README.md) | 8006 | Thanh toán PayOS |
+| [inference_service](backend_services/inference_service/README.md) | 8007 | Điều phối worker AI và quota |
+| [course_service](backend_services/course_service/README.md) | 8008 | Khóa học, quiz, ghi danh, kiểm duyệt |
+| [mail_service](backend_services/mail_service/README.md) | 8009 | Gửi email |
 
-- **Endpoint đề xuất:** `GET /api/course/instructor/quiz-stats`
-- **Service:** course_service
-- **Mô tả:** Trả về aggregate stats trên tất cả quiz của instructor: tổng số quiz, tổng câu hỏi, tổng lượt hoàn thành, điểm trung bình.
-- **Tại sao không workaround được:** `GET /quiz-submissions/stats/quiz/:quizId` chỉ trả về stats per-quiz. Để tính aggregate phải gọi M request (M = số quiz), không hợp lý. Hiện tại trang hiển thị `—` cho 2 chỉ số này.
-- **Response mong muốn:**
-  ```json
-  {
-    "totalQuizzes": 4,
-    "totalQuestions": 26,
-    "totalCompletions": 413,
-    "avgScore": 84.2
-  }
-  ```
-- **Headers cần:** `x-user-id`, `x-user-role`
+## Chạy trên máy cục bộ
 
----
+**Yêu cầu:** Node.js 20 trở lên (frontend dùng Node 24 theo `frontend-nextjs/.nvmrc`), Yarn, Docker.
 
-### [Dashboard / QA Page] Tên khoá học và thumbnail trên quiz — 2026-06-02
+### 1. MySQL và Redis
 
-- **Vấn đề:** `GET /course/quizzes` trả về `Quiz` có `lessonActivityId` nhưng **không include** tên khoá học hay thumbnail. Instructor cần biết quiz thuộc khoá học nào để quản lý.
-- **Đề xuất:** Include thêm thông tin khoá học vào response của `GET /course/quizzes`:
-  ```json
-  {
-    "id": 1,
-    "name": "Quiz HTML Basics",
-    "lessonActivityId": 5,
-    "courseName": "Lập trình Web cơ bản",
-    "courseId": 12
-  }
-  ```
-- **Service:** course_service — join thêm `LessonActivity → Lesson → Course`
+```bash
+docker-compose up -d
+```
 
----
+### 2. Database
 
-### [Follow] Thống kê và trạng thái follow của instructor — 2026-06-02
+```bash
+cd database
+yarn install
+yarn migrate
+yarn seed      # tùy chọn; XÓA dữ liệu cũ trong các bảng trước khi nạp dữ liệu mẫu
+```
 
-- **Endpoint:** `GET /api/instructors/:id/stats`
-- **Service:** user_service hoặc course_service
-- **Mô tả:** Trả về số lượng follower và trạng thái isFollowing của user hiện tại với instructor đó.
-- **Response mong muốn:**
-  ```json
-  { "followerCount": 1234, "isFollowing": true }
-  ```
-- **Headers cần:** `x-user-id` (optional — nếu không login thì `isFollowing: false`)
+Giá trị mặc định trong `knexfile.js` đã khớp với `docker-compose.yml`. Xem thêm [database/README.md](database/README.md).
 
----
+### 3. Backend
 
-### [Follow] Follow instructor — 2026-06-02
+Mở mỗi service trong một terminal:
 
-- **Endpoint:** `POST /api/instructors/:id/follow`
-- **Service:** user_service
-- **Mô tả:** Đăng ký theo dõi một instructor. Idempotent (follow lần 2 không lỗi).
-- **Auth:** Bắt buộc (Bearer token)
-- **Response mong muốn:** `204 No Content`
+```bash
+cd backend_services/<tên_service>
+cp .env.example .env     # điền khóa của bạn
+yarn install
+yarn start:dev           # service NestJS
+yarn dev                 # api_gateway, payment_service, mail_service
+```
 
----
+Các service phải dùng cùng `JWT_SECRET` và `INTERNAL_SERVICE_SECRET`.
 
-### [Follow] Unfollow instructor — 2026-06-02
+### 4. Frontend
 
-- **Endpoint:** `DELETE /api/instructors/:id/follow`
-- **Service:** user_service
-- **Mô tả:** Hủy theo dõi một instructor.
-- **Auth:** Bắt buộc (Bearer token)
-- **Response mong muốn:** `204 No Content`
+```bash
+cd frontend-nextjs
+cp .env.example .env     # NEXT_PUBLIC_API_BASE_URL=http://localhost:8000/api
+yarn install
+yarn dev                 # http://localhost:3000
+```
 
----
+### 5. Worker AI
 
-### [Follow] Danh sách instructor đang theo dõi — 2026-06-02
+Tính năng highlight, Mascot và quiz cần một worker GPU. Xem [deploy-model/README.md](deploy-model/README.md).
 
-- **Endpoint:** `GET /api/users/following`
-- **Service:** user_service
-- **Mô tả:** Danh sách các instructor mà user hiện tại đang follow.
-- **Auth:** Bắt buộc (Bearer token)
-- **Response mong muốn:**
-  ```json
-  [
-    { "id": 5, "firstName": "Nguyen", "lastName": "Van A", "avatarUrl": "...", "title": "Senior Engineer" }
-  ]
-  ```
+## Triển khai
+
+| Công cụ | Dùng để |
+|---|---|
+| `Makefile` | Build backend, chạy migration (`make help`) |
+| `scripts/deploy_ngrok.sh` | Build và chạy backend bằng PM2, mở gateway qua ngrok |
+| `scripts/deploy_be.sh` | Cài đặt VPS Ubuntu và chạy backend bằng PM2 |
+| `ecosystem.config.js` | Cấu hình PM2 |
+| `render.yaml` | Blueprint Render cho gateway, auth, user, mail, payment (chưa có course, media, inference) |
+
+Script `scripts/test_forgot_password_limits.sh` kiểm tra giới hạn tần suất của luồng quên mật khẩu trên hệ thống đang chạy cục bộ.
+
+## Tài liệu
+
+- [Mục lục tài liệu kỹ thuật](docs/INDEX.md)
+- [Sơ đồ hệ thống](docs/diagrams/README.md)
+- [Thuật ngữ tạo highlight](docs/highlight-generation-glossary.md)
+- [API frontend đề xuất](docs/api-requirements.md)
+
+## Nhóm thực hiện
+
+Phan Văn Tài, Võ Duy Tân, Tô Quốc Thanh, Lê Nguyễn Hữu Trường, Phùng Anh Tuấn, Nguyễn Thị Thùy Uyên.
+
+**Giảng viên hướng dẫn:** ThS. Trần Duy Quang.

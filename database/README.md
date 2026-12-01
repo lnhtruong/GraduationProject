@@ -1,75 +1,33 @@
-# Database schema & Knex migration
+# Database
 
-## Nguồn schema “đúng bản hiện tại”
+Schema MySQL 8 dùng chung cho các service, quản lý phiên bản bằng Knex.
 
-- **`initial_schema.sql`**: một file SQL gộp toàn bộ schema hiện tại (tương đương legacy `001`–`008` đã chạy xong). Dùng để dựng DB mới **một phát**.
-- **`migrations/*.sql`**: giữ làm tham chiếu lịch sử; **không cần** chạy lần lượt nữa nếu đã dùng `initial_schema.sql` / Knex.
+| Thành phần | Vai trò |
+|---|---|
+| `knex_migrations/` | Nguồn schema chính. Chạy theo thứ tự tên file |
+| `migrations/` | File SQL: `initial_schema.sql` (được migration `001` dùng), `seed_data.sql` (được seed dùng) và SQL cũ |
+| `seeds/` | Nạp dữ liệu mẫu |
+| `db_dump.sql`, `db_dump.dbml` | Bản xuất để tham khảo, không dùng để dựng DB |
 
-## Knex (theo dõi đã chạy migration nào)
-
-Trong `knex_migrations/` hiện có:
-
-- `001_initial_schema.js` — chạy `initial_schema.sql` khi DB **chưa có** bảng `users` (DB trống / mới clone).
-
-Các thay đổi schema **tiếp theo**: tạo file mới trong `knex_migrations/` (timestamp + mô tả), không sửa `initial_schema.sql` trừ khi lead quyết định “reset mốc gốc”.
-
-### 1) Cài dependency
+## Lệnh
 
 ```bash
-cd database
 yarn install
-```
-
-### 2) MySQL & biến môi trường
-
-Bật MySQL (ví dụ ở root repo: `docker-compose up -d`).
-
-Mặc định giống `docker-compose.yml`:
-
-- `DB_HOST=127.0.0.1`
-- `DB_PORT=3306`
-- `DB_USER=graduation_user`
-- `DB_PASSWORD=graduation_password`
-- `DB_NAME=graduation_db`
-
-### 3) Chạy migration
-
-```bash
-cd database
-yarn migrate
-```
-
-### 4) Lệnh khác
-
-```bash
-cd database
+yarn migrate             # áp dụng migration còn thiếu
 yarn migrate:status
 yarn migrate:list
 yarn migrate:rollback
+yarn seed                # XÓA dữ liệu cũ trong các bảng trước khi nạp
 ```
 
-## DB mới — không dùng Knex (chỉ import SQL)
+`migrate:railway` và `seed:railway` chạy trên môi trường `railway`.
 
-```bash
-cd database
-yarn migrate
-```
+## Cấu hình
 
-Knex sẽ:
+Mặc định trong `knexfile.js` khớp với `docker-compose.yml`. Khi cần đổi, `knexfile.js` đọc `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`.
 
-- Tạo bảng `knex_migrations` nếu chưa có.
-- Chạy baseline (đến hết `006`).
-- Sau đó chạy `007` và `008` nếu DB đang thiếu các thay đổi tương ứng.
+> Lưu ý: `.env.example` hiện ghi `DB_USERNAME` và `DB_DATABASE`, là tên Knex không đọc.
 
-## 4) Các lệnh hữu ích
+## Thêm migration
 
-```bash
-cd database
-# xem migration nào đã áp
-yarn migrate:status
-
-# list migration
-yarn migrate:list
-
-Lần đầu chạy `yarn migrate`, `001_initial_schema` thấy đã có `users` → không chạy lại `initial_schema.sql` (tránh trùng bảng). Bảng `knex_migrations` vẫn được cập nhật đúng.
-```
+Tạo file mới trong `knex_migrations/` với số thứ tự kế tiếp, có cả `up` và `down`. Không sửa hay đổi tên file đã chạy, vì Knex ghi nhận theo tên file. Một số số thứ tự cũ bị trùng, giữ nguyên.

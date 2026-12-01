@@ -72,7 +72,7 @@
    ┌──────────────┐                              ┌──────────────────┐
    │  OpenAI API  │ ◄── HTTP POST ───────────────┤ course_service   │
    │              │   (quiz generation)          │ /quizzes/ai      │
-   └──────────────┘                              │ + ai_service CLI │
+   └──────────────┘                              │                  │
                                                  └──────────────────┘
 ```
 
@@ -166,7 +166,5 @@ Mỗi service tự chứa: controller (HTTP), service (business), Sequelize mode
 | `media_service` | (chưa thấy trong render.yaml — chạy local 8003) | 8003 |
 | `payment_service` | `payment-service` | 8006 |
 | `mail_service` | `mail-service` | 10000 prod |
-| ~~`edit_session_service`~~ | `edit-session-service` (đã xóa local) | - |
-| ~~`mascot_video_service`~~ | `mascot-video-service` (đã xóa local) | - |
 
 > **TODO: xác minh** — `render.yaml` chưa khai báo `course_service` và `media_service`; có thể deploy thủ công.

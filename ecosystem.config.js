@@ -1,9 +1,12 @@
 /**
- * PM2 trên VPS — không chạy api_gateway (gateway deploy trên Render).
- * Mỗi app dùng .env.deploy (deploy_be.sh copy sang .env trước khi start).
+ * PM2 cho toàn bộ backend, gồm cả api_gateway.
+ * - scripts/deploy_ngrok.sh: chạy tất cả trên một máy, mở gateway qua ngrok.
+ * - scripts/deploy_be.sh: cho mô hình VPS + Render (gateway chạy trên Render). Script này
+ *   không build api_gateway, nhưng `pm2 start` với file này vẫn khai báo nó.
+ * Mỗi app đọc file .env trong thư mục của service.
  *
- * Port: 8001 auth | 8002 user | 8003 media | 8006 payment | 8007 inference
- *       8008 course | 8009 mail
+ * Port: 8000 gateway | 8001 auth | 8002 user | 8003 media | 8006 payment
+ *       8007 inference | 8008 course | 8009 mail
  */
 module.exports = {
   apps: [

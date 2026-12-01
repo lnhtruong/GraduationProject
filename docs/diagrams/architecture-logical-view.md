@@ -20,7 +20,6 @@ flowchart TB
         MEDIA["media_service<br/>(NestJS)<br/>videos · projects · mascot · feed · notifications · SSE/WS"]
         PAY["payment_service<br/>(Express)<br/>PayOS orders · webhooks · transactions"]
         MAIL["mail_service<br/>OTP email (Nodemailer)"]
-        AI["ai_service<br/>quiz-gen CLI / helpers"]
         INF["inference_service<br/>model inference"]
     end
 
@@ -48,7 +47,6 @@ flowchart TB
     GW -->|"WS / SSE"| MEDIA
 
     AUTH -->|"HTTP (send OTP)"| MAIL
-    COURSE -->|"HTTP (quiz gen)"| AI
 
     AUTH --> DB
     USER --> DB
@@ -63,7 +61,6 @@ flowchart TB
     REDIS -.->|"subscribe payment events"| COURSE
 
     COURSE -->|"external-http"| OPENAI
-    AI -->|"external-http"| OPENAI
     MEDIA -->|"TUS upload + webhook"| BUNNY
     MEDIA -->|"signed upload"| CLOUD
     MEDIA -->|"job submit / webhook"| MODEL
@@ -83,7 +80,7 @@ flowchart TB
 | Service | `media_service` | videos, edit projects, mascot images/overlays, highlight feed, comments/interactions/views, notifications, SSE/WebSocket |
 | Service | `payment_service` (Express) | PayOS payment links, webhook verification, transactions, Redis events |
 | Service | `mail_service` | OTP email via Nodemailer |
-| Service | `ai_service` / `inference_service` | quiz generation helpers / model inference |
+| Service | `inference_service` | điều phối worker AI |
 | Data | MySQL 8 `graduation_db` | single shared DB; each service registers only its models |
 | Data | Redis 7 | refresh-token cache, OTP store, payment pub/sub, feed recommendation cache |
 | External | Bunny / Cloudinary / PayOS / OpenAI / Gmail / deploy-model | third-party integrations |

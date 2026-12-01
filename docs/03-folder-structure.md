@@ -7,16 +7,15 @@
 ```
 GraduationProject/
 ├── docs/                       # ← Documentation (file này)
-├── README.md                   # 1 dòng "GraduationProject" (chưa dùng)
-├── README_SETUP.md             # Setup guide local cho 3 service đầu — outdated
-├── WEBSOCKET_DEBUG.md          # Note debug websocket (rời rạc)
+├── README.md                   # Giới thiệu dự án và cách chạy
 ├── docker-compose.yml          # MySQL + Redis cho local dev
-├── render.yaml                 # Render.com deploy config (đa service)
+├── render.yaml                 # Render.com deploy config
+├── ecosystem.config.js         # Cấu hình PM2
+├── scripts/                    # Script triển khai và kiểm thử
 ├── database/                   # Knex migrations + schema dump
-├── backend_services/           # 9 microservices Node.js
+├── backend_services/           # 8 microservices Node.js
 ├── frontend-nextjs/            # Frontend chính (Next.js 16)
-├── frontend/                   # Frontend legacy (Vite + React) — không active
-└── deploy-model/               # Script deploy AI model (joyvasa) ngoài
+└── deploy-model/               # Triển khai mô hình AI (Python)
 ```
 
 ## `database/`
@@ -295,13 +294,7 @@ backend_services/
 │   │   ├── utils/otp.util.js                 # generateOTP() — 6 digit
 │   │   └── middlewares/{validate,error}.middleware.js
 │
-├── ai_service/                # JS CLI — KHÔNG phải HTTP service
-│   ├── index.js                              # Entry chạy bằng node
-│   ├── quiz.js                               # Logic gen quiz qua OpenAI
-│   ├── package.json                          # Chỉ openai + dotenv
-│   └── output/                               # Sample output (quiz_1.json, output_2.json…)
-│
-└── inference_service/         # NestJS scaffold — chưa có business logic
+└── inference_service/         # Điều phối worker AI và quota
     ├── src/
     │   ├── main.ts, app.module.ts, app.controller.ts, app.service.ts
     │   └── config/database.config.ts
@@ -393,18 +386,17 @@ frontend-nextjs/
 └── public/                     # static assets
 ```
 
-## `frontend/` (legacy)
-
-Cấu trúc Vite + React Router + Tailwind. Không document chi tiết. Chỉ giữ làm reference. Khi cần feature → dùng `frontend-nextjs/`.
-
 ## `deploy-model/`
 
 ```
 deploy-model/
-├── readme.md
-├── main.py                     # API entry (FastAPI?)
-├── joyvasa_wrapper.py          # Wrap JoyVASA model (image-to-talking-video)
-├── setup.sh, setup_full.sh, setup_api_only.sh, setup_joyvasa_fast.sh
+├── README.md
+├── VPS_DEPLOY_GUIDE.md
+├── main.py                     # API Mascot (FastAPI + JoyVASA)
+├── main_highlight.py           # API highlight, phụ đề, quiz
+├── joyvasa_wrapper.py          # Chạy thử JoyVASA từ dòng lệnh
+├── latest_colab.ipynb
+└── setup_highlight.sh, setup_full.sh, setup_api_only.sh
 ```
 
-Service AI deploy riêng (Python), tương tác từ `media_service` qua HTTP (`MASCOT_VIDEO_SERVICE_URL` env). Không phải Node service.
+Service AI deploy riêng (Python), được `inference_service` gọi qua HTTP. Không phải Node service.

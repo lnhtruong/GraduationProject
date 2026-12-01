@@ -97,7 +97,6 @@ npm run dev                        # ⚠ port 3000 conflict với gateway!
 | `course_service` | 8008 |
 | `mail_service` | TODO |
 | `inference_service` | TODO |
-| `ai_service` | (CLI — không listen) |
 
 ## 3. Lệnh hữu ích
 
@@ -162,27 +161,25 @@ docker exec -it graduation_redis redis-cli
 ```
 
 ### WebSocket
-- Note debug ở `WEBSOCKET_DEBUG.md` (root) và `backend_services/media_service/src/websocket/README.md`
+- Sự kiện và cách kết nối: `backend_services/media_service/src/websocket/README.md`
 - Frontend test: trang `app/(app)/components/SseTestClient.tsx`
 
 ## 5. Test API thủ công
 
-Xem `README_SETUP.md` để có curl examples cho register/login/profile.
-
 Quick test:
 ```bash
 # Register
-curl -X POST http://localhost:3000/api/auth/register \
+curl -X POST http://localhost:8000/api/auth/register \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com","password":"password123","firstName":"Test","lastName":"User"}'
 
 # Login (capture accessToken)
-curl -X POST http://localhost:3000/api/auth/login \
+curl -X POST http://localhost:8000/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com","password":"password123"}'
 
 # Get profile
-curl http://localhost:3000/api/users/profile \
+curl http://localhost:8000/api/users/profile \
   -H "Authorization: Bearer <accessToken>"
 ```
 
@@ -196,16 +193,14 @@ curl http://localhost:3000/api/users/profile \
 - `api-gateway`
 - `auth-service`
 - `user-service`
-- ~~`edit-session-service`~~ (đã xóa local — entry còn trong render.yaml nhưng deploy sẽ fail)
 - `mail-service`
 - `payment-service`
-- ~~`mascot-video-service`~~ (đã xóa local)
 - `redis-cache` (managed Redis)
 
 ### Missing from render.yaml
 - `course_service` — TODO: xác minh deploy thế nào (manual entry trên Render dashboard?)
 - `media_service` — TODO: xác minh
-- `inference_service`, `ai_service` — chưa deploy
+- `inference_service` — chưa khai báo
 
 ### Env secrets cần set ở Render
 - `DB_HOST`, `DB_USERNAME`, `DB_PASSWORD`, `DB_DATABASE` (Railway MySQL)
@@ -225,13 +220,7 @@ DB_HOST=... DB_PORT=... DB_USER=... DB_PASSWORD=... DB_NAME=... yarn migrate:rai
 
 ## 7. AI model service (deploy-model)
 
-```bash
-cd deploy-model
-chmod +x setup.sh setup_full.sh setup_joyvasa_fast.sh setup_api_only.sh
-./setup_full.sh                    # Full install (joyvasa + dependencies)
-# hoặc ./setup_api_only.sh nếu chỉ cần API
-python main.py                     # Start FastAPI server (TODO: xác minh port)
-```
+Xem [`deploy-model/README.md`](../deploy-model/README.md).
 
 ## 8. Common troubleshooting
 
@@ -243,6 +232,6 @@ python main.py                     # Start FastAPI server (TODO: xác minh port)
 | DB connect refused | Docker container chưa up hoặc port 3306 bị chiếm |
 | Sequelize "Unknown column" | Migration chưa chạy, hoặc Sequelize model trỏ sai field |
 | CORS error | `CORS_ORIGINS` env chưa set ở auth_service / gateway, hoặc origin thiếu |
-| WebSocket không connect | Gateway WS proxy lỗi — xem `WEBSOCKET_DEBUG.md` |
+| WebSocket không connect | Gateway WS proxy lỗi — xem `backend_services/media_service/src/websocket/README.md` |
 | OTP không nhận được mail | `MAIL_USER`/`MAIL_PASS` sai (Gmail cần App Password) |
 | PayOS webhook fail | `PAYOS_WEBHOOK_URL` chưa đúng public URL, hoặc HMAC mismatch |

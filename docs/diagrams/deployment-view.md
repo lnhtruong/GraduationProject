@@ -1,8 +1,8 @@
 # Architecture — Deployment View
 
 > UML 4+1 Physical/Deployment View. Maps runtime processes to hosts/infrastructure.
-> Verified against `ecosystem.config.js`, `deploy_ngrok.sh`, `deploy_be.sh`,
-> `backend_services/api_gateway/.env`, `docker-compose.yml`, `deploy-model/readme.md`.
+> Verified against `ecosystem.config.js`, `scripts/deploy_ngrok.sh`, `scripts/deploy_be.sh`,
+> `backend_services/api_gateway/.env`, `docker-compose.yml`, `deploy-model/README.md`.
 > Generated 2026-06-07.
 
 ## Current topology (single app VPS + ngrok)
@@ -136,7 +136,6 @@ flowchart TB
 ## Legacy alternative (Render) — for reference only
 
 `render.yaml` (Mar 2026) describes an earlier topology where the gateway and several services
-ran as Render web services with a Render-managed Redis. It is **stale**: it still declares the
-deleted `edit-session-service` / `mascot-video-service` and omits `course_service` /
-`media_service`. The current deployment is the single-VPS + ngrok setup above; treat `render.yaml`
+ran as Render web services with a Render-managed Redis. It is **incomplete**: it omits
+`course_service`, `media_service` and `inference_service`. The current deployment is the single-VPS + ngrok setup above; treat `render.yaml`
 as historical until it is reconciled.

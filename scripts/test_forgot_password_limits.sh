@@ -3,7 +3,7 @@
 # Targets locally running api_gateway (8000), auth_service (8001), mail_service (3009),
 # Redis on 6379, MySQL on 3306. Requires a non-Google account that exists in DB.
 #
-# Run: bash test_forgot_password_limits.sh
+# Run: bash scripts/test_forgot_password_limits.sh
 
 set -uo pipefail
 

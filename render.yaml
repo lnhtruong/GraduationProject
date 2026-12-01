@@ -25,11 +25,7 @@ services:
       - key: USER_SERVICE_URL
         value: http://user-service:10000
 
-      - key: MASCOT_SERVICE_URL
-        value: http://mascot-video-service:10000
 
-      - key: EDIT_SESSION_SERVICE_URL
-        value: http://edit-session-service:10000
 
       - key: RATE_LIMIT_WINDOW_MS
         value: 900000
@@ -123,52 +119,6 @@ services:
     env: node
     plan: free
     rootDir: backend_services/user_service
-    buildCommand: yarn install && yarn build
-    startCommand: yarn start:prod
-    autoDeploy: true
-
-    envVars:
-
-      - key: PORT
-        value: 10000
-
-      - key: NODE_ENV
-        value: production
-
-      - key: DB_HOST
-        sync: false
-
-      - key: DB_PORT
-        value: 3306
-
-      - key: DB_USERNAME
-        sync: false
-
-      - key: DB_PASSWORD
-        sync: false
-
-      - key: DB_DATABASE
-        sync: false
-
-      - key: JWT_SECRET
-        value: fivetoneu2026
-
-      - key: JWT_ACCESS_EXPIRES_IN
-        value: 15m
-
-      - key: JWT_REFRESH_EXPIRES_IN
-        value: 7d
-
-
-
-# =================================================
-# EDIT SESSION SERVICE
-# =================================================
-  - type: web
-    name: edit-session-service
-    env: node
-    plan: free
-    rootDir: backend_services/edit_session_service
     buildCommand: yarn install && yarn build
     startCommand: yarn start:prod
     autoDeploy: true
@@ -311,43 +261,6 @@ services:
           type: redis
           name: redis-cache
           property: port
-
-
-
-# =================================================
-# MASCOT VIDEO SERVICE
-# =================================================
-  - type: web
-    name: mascot-video-service
-    env: node
-    plan: free
-    rootDir: backend_services/mascot_video_service
-    buildCommand: yarn install && yarn build
-    startCommand: yarn start:prod
-    autoDeploy: true
-
-    envVars:
-
-      - key: PORT
-        value: 10000
-
-      - key: NODE_ENV
-        value: production
-
-      - key: DB_HOST
-        sync: false
-
-      - key: DB_PORT
-        value: 3306
-
-      - key: DB_USERNAME
-        sync: false
-
-      - key: DB_PASSWORD
-        sync: false
-
-      - key: DB_DATABASE
-        sync: false
 
 
 

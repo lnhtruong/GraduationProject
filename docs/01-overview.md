@@ -32,9 +32,9 @@ Role check ở 2 lớp: (1) Gateway dựa trên `access-policy.ts`, (2) một s�
 
 ### Backend
 - **Node.js >= 18**, package manager: `yarn` (NestJS services) + `npm` (gateway, payment, mail)
-- **NestJS 11** cho: `auth_service`, `user_service`, `course_service`, `media_service`, `mascot_video_service`, `inference_service`
+- **NestJS 11** cho: `auth_service`, `user_service`, `course_service`, `media_service`, `inference_service`
 - **Express + TypeScript** cho: `api_gateway`
-- **Express + JS thuần** cho: `payment_service`, `mail_service`, `ai_service`
+- **Express + JS thuần** cho: `payment_service`, `mail_service`
 - **ORM**: `sequelize-typescript` v2.1 + `sequelize` v6 (NestJS services). `payment_service` dùng Sequelize JS-style.
 - **Migrations**: `knex` v3 (riêng folder `database/`, không nằm trong service nào)
 - **Auth**: JWT (HS256), refresh token trong HTTP-only cookie, access token trong Authorization header
@@ -64,7 +64,4 @@ Role check ở 2 lớp: (1) Gateway dựa trên `access-policy.ts`, (2) một s�
 
 - Đây là đồ án tốt nghiệp (`Do_An_Tot_Nghiep`), chưa scale production thật
 - Một số quirks/đặc thù:
-  - 2 service `edit_session_service` và `mascot_video_service` xuất hiện trong `render.yaml` nhưng **đã bị xóa khỏi source** — bỏ qua khi sửa code
-  - Folder `frontend/` (Vite) là **legacy**, không active — mọi feature mới làm trong `frontend-nextjs/`
-  - `inference_service/` mới scaffold, chưa có business logic
-  - `ai_service/` không phải HTTP service mà là **CLI script** chạy ad-hoc để generate quiz
+  - `render.yaml` chưa khai báo `course_service`, `media_service`, `inference_service`
